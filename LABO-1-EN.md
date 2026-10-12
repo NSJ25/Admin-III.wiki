@@ -45,7 +45,9 @@ Our firewall and hypervisors are themselves VMs, hosted on EPHEC's shared Proxmo
 
 ### 2.1 Network diagram
 
-![Figure 1: network diagram of group 27's infrastructure](fig01-network-diagram.png)
+<img width="1650" height="1080" alt="fig01-network-diagram" src="https://github.com/user-attachments/assets/8c84f4b1-55b8-43f3-a54d-b418993fcfe7" />
+<img width="1650" height="1080" alt="fig01-schema-reseau" src="https://github.com/user-attachments/assets/2df5b5e8-2393-4ac8-af26-873e38fda3bf" />
+
 
 *Figure 1: network diagram of group 27's infrastructure (drawn by us from the lab instructions [1]).*
 
@@ -117,7 +119,8 @@ The **fwns2701** firewall routes traffic between our networks and the Internet. 
 
 In `hyp-01` → VM **4273 (fwns2701)** → **Hardware** tab, we wrote down the MAC address and bridge of each network card (**figure 2**).
 
-![Figure 2: hardware of the fwns2701 VM](fig02-fwns2701-materiel.png)
+<img width="1454" height="520" alt="fig02-fwns2701-materiel" src="https://github.com/user-attachments/assets/4744dc73-c7a8-4d4d-ab95-72293701bada" />
+
 
 *Figure 2: hardware configuration of the fwns2701 VM. net0 is on stuWan, net1 on stuMgm and net2 on stuVmNet.*
 
@@ -136,7 +139,8 @@ After the reboot, we use option **1) Assign Interfaces** in the console menu:
 - Set up VLANs now? → `n` (the VLAN will be created later from the web interface);
 - WAN → `vtnet0`, LAN → `vtnet1`, Optional 1 → `vtnet2`.
 
-![Figure 3: interface assignment in the pfSense console](fig03-pfsense-assign-interfaces.png)
+<img width="902" height="504" alt="fig03-pfsense-assign-interfaces" src="https://github.com/user-attachments/assets/09562fe7-67ed-4c60-8308-6588dda20779" />
+
 
 *Figure 3: interface assignment. WAN → vtnet0, LAN → vtnet1, OPT1 → vtnet2.*
 
@@ -156,11 +160,13 @@ We use option **2) Set interface(s) IP address** for each interface:
 
 > **Why no DHCP here?** The instructions explicitly forbid it ("DO NOT ENABLE DHCP ANYWHERE", p. 5). The stuWan and stuMgm networks are **shared** by all groups: a DHCP server there would hand out addresses to other groups' machines and disrupt the whole lab.
 
-![Figure 4: WAN IP configuration](fig04-pfsense-ip-wan.png)
+<img width="902" height="504" alt="fig04-pfsense-ip-wan" src="https://github.com/user-attachments/assets/e1e10cf8-3df9-4cc7-8fd7-35891acc4014" />
+
 
 *Figure 4: WAN configured as 172.31.90.27/24, gateway 172.31.90.254, no DHCP.*
 
-![Figure 5: pfSense console menu after configuration](fig05-pfsense-menu-console.png)
+<img width="902" height="504" alt="fig05-pfsense-menu-console" src="https://github.com/user-attachments/assets/f0f5dbb4-2057-4148-b917-4e8a62abb4d7" />
+
 
 *Figure 5: final state in the console. WAN is 172.31.90.27/24, LAN is 172.31.80.227/24, OPT1 is on vtnet2 (no IP).*
 
@@ -174,7 +180,8 @@ From the jump server, we first check that the firewall answers on the management
 ping 172.31.80.227
 ```
 
-![Figure 6: ping from the jump server to pfSense](fig06-ping-rebond-pfsense.png)
+<img width="1247" height="395" alt="fig06-ping-rebond-pfsense" src="https://github.com/user-attachments/assets/54bf7b35-585e-4d13-b5f8-dfb65d9b0510" />
+
 
 *Figure 6: the jump server (jmps0003) reaches pfSense's management interface, with 0% packet loss.*
 
@@ -195,11 +202,13 @@ In pfSense, the interface called "LAN" is actually our **management** interface.
 2. **Interfaces → Assignments**, *Available network ports* row: select `VLAN 270 on vtnet2`, then **+ Add**. The **OPT2** interface is created (**figure 7**).
 3. Click **OPT2**: tick **Enable**, IPv4 Configuration Type `Static IPv4`, address `10.27.0.254` / `24`, Upstream gateway `None`, then **Save** and **Apply Changes** (**figure 8**).
 
-![Figure 7: final interface assignment](fig07-pfsense-assignments.png)
+<img width="1740" height="550" alt="fig07-pfsense-assignments" src="https://github.com/user-attachments/assets/f37a928a-a1a4-41a1-906c-2b7d34256da7" />
+
 
 *Figure 7: final assignment. WAN (vtnet0), MGM (vtnet1), VMNet (vtnet2) and OPT2 (VLAN 270 on vtnet2).*
 
-![Figure 8: IP address of the OPT2 interface](fig08-pfsense-opt2-ip.png)
+<img width="1740" height="784" alt="fig08-pfsense-opt2-ip" src="https://github.com/user-attachments/assets/b3265997-d68f-46aa-b98c-a9c7b685d209" />
+
 
 *Figure 8: static IPv4 configuration of the OPT2 interface (VLAN 270), address 10.27.0.254/24, no upstream gateway.*
 
@@ -217,7 +226,8 @@ By default, pfSense **blocks** all incoming traffic on a new interface. Without 
 | Source / Destination | Any / Any |
 | Description | allow any |
 
-![Figure 9: firewall rule on OPT2](fig09-pfsense-regle-opt2.png)
+<img width="1740" height="482" alt="fig09-pfsense-regle-opt2" src="https://github.com/user-attachments/assets/0e68abaa-05b5-45cd-8e57-5e4800d39a2c" />
+
 
 *Figure 9: "allow any" rule on the OPT2 interface, applied successfully.*
 
@@ -251,7 +261,8 @@ In `hyp-01` → VM **4271 (hyps2701)** → **Hardware** (**figure 10**):
 - **virtio1 and virtio2 (16 GB each)**: the two disks for the future ZFS pool;
 - **net0** (stuMgm) for management and **net1** (stuVmNet) for the VM network.
 
-![Figure 10: hardware of the hyps2701 VM](fig10-hyps2701-materiel.png)
+<img width="1560" height="550" alt="fig10-hyps2701-materiel" src="https://github.com/user-attachments/assets/e91a64bd-45fe-44fe-be6b-8dbd6370c503" />
+
 
 *Figure 10: hardware configuration of hyps2701. Three disks (8, 16 and 16 GB) and four network cards.*
 
