@@ -2,9 +2,9 @@
 
 *Version française : [Labo 2 - Cluster et SAN](Labo-2-Cluster-et-SAN)*
 
-**Group 27** — Jérémie Nsenda, Oumou Fofana
-**Date:** November 7, 2026
-**Environment:** Proxmox VE 9.2, nested hypervisors running on EPHEC physical node **hyp-06**
+**Group 27** — Jérémie Nsenda, Oumou Fofana  
+**Date:** November 7, 2026  
+**Environment:** Proxmox VE 9.2, nested hypervisors running on EPHEC physical node **hyp-06**  
 
 > The screenshots come from the Proxmox web interface set to French. The French menu name is given in brackets where it helps.
 
