@@ -13,9 +13,9 @@ IP Address (CIDR) : 172.31.80.27
 Gateway : 172.31.80.254  
 DNS Server : 172.31.80.254  
 
-Proxmox user (hyps2702): root  
-Proxmox passwd (hyps2702): user1234 
-Hostname (FQDN) : hyps2702.lab.ephec-ti.be  
+Proxmox user (hyps2702): root    
+Proxmox passwd (hyps2702): user1234   
+Hostname (FQDN) : hyps2702.lab.ephec-ti.be   
 IP Address (CIDR) : 172.31.80.127   
 Gateway : 172.31.80.254  
 DNS Server : 172.31.80.254   
