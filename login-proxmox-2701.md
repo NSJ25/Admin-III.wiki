@@ -4,9 +4,21 @@ password: root
 user pfsense : admin  
 passwd pfsense : pfsense  
 
-serveur de rebond ip : 193.190.65.82:33893  
+serveur de rebond ip : 193.190.65.82:33893   
 
-Proxmox :  
+Proxmox user (hyps2702): root  
+Proxmox passwd (hyps2701): user1234
+Hostname (FQDN) : hyps2701.lab.ephec-ti.be
+IP Address (CIDR) : 172.31.80.27 
+Gateway : 172.31.80.254
+DNS Server : 172.31.80.254
+
+Proxmox user (hyps2702): root  
+Proxmox passwd (hyps2702): user1234 
+Hostname (FQDN) : hyps2702.lab.ephec-ti.be
+IP Address (CIDR) : 172.31.80.127 
+Gateway : 172.31.80.254
+DNS Server : 172.31.80.254 
 
 vm1 : debian27 
 user : oumou  
