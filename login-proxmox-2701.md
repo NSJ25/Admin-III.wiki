@@ -28,34 +28,34 @@ ip : 10.27.0.10
 Gateway : 10.27.0.254   
 
 vm2 : debian2-27   
-user : jeremie    
-passwd : user123   
+user : jeremie     
+passwd : user123    
 passwd root : user123  
 ip : 10.27.0.11   
 Gateway : 10.27.0.254   
 
 vm3 : CLI27-01   
 user : Administrateur    
-passwd : Test1234     
+passwd : Test1234    
 ip : 10.27.1.10  
 Gateway : 10.27.1.254  
 
 vm4 : DC27-01   
 user : Administrateur    
 passwd du domaine : Test1234 
-passwd : Test1234    
+passwd : Test1234     
 ip : 10.27.0.20  
-Gateway :  10.27.0.254  
+Gateway :  10.27.0.254   
 
 vm3 :  DC27-02  
-user : Administrateur    
-passwd : Test1234     
+user : Administrateur     
+passwd : Test1234       
 ip : 10.27.1.20   
 Gateway : 10.27.1.254  
 
 vm5 : DC27-03
-user : Administrateur    
-passwd du domaine : Test1234   
-passwd : Test1234     
+user : Administrateur     
+passwd du domaine : Test1234    
+passwd : Test1234      
 ip : 10.27.0.30  
 Gateway :  10.27.0.254
