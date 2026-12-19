@@ -4,6 +4,7 @@ Labo 5 : SNMP et LibreNMS
 **Groupe 27** — Jérémie Nsenda, Oumou Fofana
 
 
+
 ## 1. Objectif
 
 Installer un serveur de supervision LibreNMS et y ajouter nos deux serveurs Proxmox comme hôtes supervisés par SNMP.
@@ -47,3 +48,180 @@ Installer un serveur de supervision LibreNMS et y ajouter nos deux serveurs Prox
 - Bridge `vmnets` sur hyps2701.
 
 Démarrage des machines sur le Proxmox de l'école : 4273 (pfSense), 4271 (hyps2701), 4272 (hyps2702).
+
+![VM de l'école allumées](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-01-vms-ecole-allumees.png)
+
+![Cluster avec les deux nœuds](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-02-cluster-deux-noeuds.png)
+
+## 4. Création de la VM nms27
+
+L'ISO `debian-13.7.0-amd64-netinst.iso` se trouve dans le stockage `local` de hyps2701.
+
+![ISO Debian](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-04-iso-debian-local.png)
+
+Créer VM sur hyps2701 :
+
+| Onglet | Valeur |
+|---|---|
+| Général | VM ID 104, nom `nms27` |
+| OS | stockage `local`, ISO Debian 13.7 |
+| Disques | `san-lvm`, 32 Go |
+| CPU / Mémoire | 2 cœurs / 4096 Mio |
+| Réseau | pont `vmnets`, VLAN 270, VirtIO |
+
+## 5. Installation de Debian
+
+Graphical install : français, Belgique, clavier belge, nom `nms27`, utilisateur `oumou`, partitionnement assisté sur tout le disque, sans environnement de bureau, avec serveur SSH et utilitaires usuels, GRUB sur `/dev/sda`.
+
+![Installateur Debian](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-05-installateur-debian.png)
+
+Réseau configuré manuellement : adresse `10.27.0.40/24`, passerelle `10.27.0.254`, DNS `10.27.0.254`. Un serveur doit garder une adresse fixe pour que les redirections de pfSense fonctionnent.
+
+![Configuration réseau manuelle](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-06-config-reseau-manuelle.png)
+
+Vérification :
+
+    ip -4 addr
+    ping -c 3 deb.debian.org
+
+![Adresse et accès Internet](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-08-ip-addr-ping.png)
+
+## 6. Configuration de pfSense
+
+Les Proxmox ont pour passerelle le routeur de l'école, qui ne connaît pas le réseau 10.27.0.0/24 : sans NAT, leurs réponses à nms27 seraient perdues. Le NAT sortant remplace l'adresse de nms27 par celle de pfSense (172.31.80.227), et les Proxmox répondent donc à pfSense.
+
+### 6.1 NAT sortant
+
+Firewall → NAT → Outbound → mode **Hybrid Outbound NAT** → Save → Apply Changes, puis Add :
+Interface MGM, IPv4, protocole any, source `10.27.0.0/24`, destination `172.31.80.0/24`, traduction **MGM address**.
+
+![NAT sortant](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-09-nat-sortant.png)
+
+### 6.2 Redirections de ports
+
+Firewall → NAT → Port Forward → Add, avec « Add associated filter rule » :
+
+| Champ | Règle 1 (web) | Règle 2 (SSH) |
+|---|---|---|
+| Interface / Protocole | MGM / TCP | MGM / TCP |
+| Destination | MGM address, port 8000 | MGM address, port 2222 |
+| Redirection | 10.27.0.40, port 8000 | 10.27.0.40, port 22 |
+
+![Redirections de ports](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-10-redirections-ports.png)
+
+## 7. Installation de LibreNMS (Docker)
+
+Depuis le serveur de rebond :
+
+    ssh -p 2222 -l oumou 172.31.80.227
+    su -
+
+Installation de Docker :
+
+    apt update
+    apt -y install curl unzip snmp
+    curl -fsSL https://get.docker.com -o d.sh
+    sh d.sh
+
+Configuration officielle de LibreNMS pour Docker :
+
+    mkdir -p /opt/librenms-docker
+    cd /opt/librenms-docker
+    curl -L -o docker.zip https://github.com/librenms/docker/archive/refs/heads/master.zip
+    unzip docker.zip
+    cd docker-master/examples/compose
+    sed -i 's|^TZ=.*|TZ=Europe/Brussels|' .env
+    sed -i 's|^MYSQL_PASSWORD=.*|MYSQL_PASSWORD=Nms-g27-Db!2026|' .env
+    docker compose up -d
+    docker compose ps
+
+Les deux commandes `sed` règlent le fuseau horaire et remplacent le mot de passe de la base de données, celui de l'exemple étant public.
+
+![Conteneurs démarrés](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-11-docker-compose-ps.png)
+
+Dans le navigateur : `http://172.31.80.227:8000` → création du compte administrateur → ⚙ → Validate Config.
+
+![Validate Config 1](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-12-librenms-validate-1.png)
+
+![Validate Config 2](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-13-librenms-validate-2.png)
+
+## 8. Activation de SNMP sur les Proxmox
+
+Sur hyps2701 puis sur hyps2702 (Nœud → Shell) :
+
+    apt update
+    apt -y install snmpd snmp tcpdump
+
+    cp /etc/snmp/snmpd.conf /etc/snmp/snmpd.conf.origine
+    cat > /etc/snmp/snmpd.conf <<'EOF'
+    agentaddress udp:161
+    rocommunity g27public 172.31.80.0/24
+    rouser librenmsv3 priv
+    sysLocation EPHEC - Labo Admin III - groupe 27
+    sysContact Groupe 27
+    EOF
+
+    systemctl stop snmpd
+    echo 'createUser librenmsv3 SHA "Auth-g27-2026" AES "Priv-g27-2026"' >> /var/lib/snmp/snmpd.conf
+    systemctl enable snmpd
+    systemctl start snmpd
+
+| Ligne | Rôle |
+|---|---|
+| `agentaddress udp:161` | écoute sur toutes les interfaces, port UDP 161 |
+| `rocommunity g27public 172.31.80.0/24` | lecture seule en v2c, uniquement depuis le réseau de management |
+| `rouser librenmsv3 priv` | utilisateur v3, authentifié et chiffré |
+| `createUser …` | crée l'utilisateur v3 avec ses deux mots de passe (SHA et AES) |
+
+Vérification (sur hyps2702 avec `172.31.80.127`) :
+
+    systemctl status snmpd --no-pager
+    snmpwalk -v2c -c g27public 172.31.80.27 1.3.6.1.2.1.1
+
+![snmpd sur hyps2701](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-15-snmpd-hyps2701.png)
+
+![snmpwalk sur hyps2701](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-16-snmpwalk-hyps2701.png)
+
+![snmpd sur hyps2702](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-17-snmpd-hyps2702.png)
+
+![snmpwalk sur hyps2702](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-18-snmpwalk-hyps2702.png)
+
+## 9. Ajout des Proxmox dans LibreNMS
+
+### 9.1 Test depuis nms27
+
+    snmpwalk -v2c -c g27public 172.31.80.27 1.3.6.1.2.1.1
+    snmpwalk -v2c -c g27public 172.31.80.127 1.3.6.1.2.1.1
+    snmpget -v3 -l authPriv -u librenmsv3 -a SHA -A 'Auth-g27-2026' -x AES -X 'Priv-g27-2026' 172.31.80.27 1.3.6.1.2.1.1.5.0
+
+![snmpwalk v2c hyps2701](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-19-snmpwalk-v2c-hyps2701.png)
+
+![snmpwalk v2c hyps2702](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-20-snmpwalk-v2c-hyps2702.png)
+
+![snmpget v3](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-21-snmpget-v3.png)
+
+### 9.2 hyps2701 en SNMPv2c
+
+Devices → Add Device → `172.31.80.27`. Credentials : **Create New Secret**, type « SNMP v1/v2c Community », communauté `g27public`. Settings : v2c, UDP, port 161.
+
+![Méthodes de relevé](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-22-ajout-polling-methods.png)
+
+![Secret v2c](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-23-ajout-secret-v2c.png)
+
+![Paramètres SNMP](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-24-ajout-settings.png)
+
+![hyps2701 ajouté](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-25-hyps2701-ajoute.png)
+
+### 9.3 hyps2702 en SNMPv3
+
+Devices → Add Device → `172.31.80.127`. Credentials : **Create New Secret**, type SNMPv3, niveau authPriv, utilisateur `librenmsv3`, SHA `Auth-g27-2026`, AES `Priv-g27-2026`. Settings : v3, UDP, port 161.
+
+![hyps2702 ajouté en v3](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-26-hyps2702-ajoute-v3.png)
+
+### 9.4 Résultat
+
+Les deux Proxmox sont supervisés et apparaissent en vert. LibreNMS relève le trafic de chaque interface réseau.
+
+![Liste des appareils](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-27-liste-appareils.png)
+
+![Ports de hyps2701](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-28-ports-hyps2701.png)
