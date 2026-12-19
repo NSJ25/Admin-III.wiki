@@ -2,7 +2,7 @@ Labo 5 : SNMP et LibreNMS
 
 
 **Groupe 27** — Jérémie Nsenda, Oumou Fofana
-
+**Dates :** 17 et 19 décembre 2026
 
 
 ## 1. Objectif
@@ -225,3 +225,9 @@ Les deux Proxmox sont supervisés et apparaissent en vert. LibreNMS relève le t
 ![Liste des appareils](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-27-liste-appareils.png)
 
 ![Ports de hyps2701](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-28-ports-hyps2701.png)
+
+## 10. Erreur possible
+
+| Problème | Cause | Solution |
+|---|---|---|
+| `apt install snmpd` sur hyps2701 : « You don't have enough free space in /var/cache/apt/archives » | disque système du Proxmox (6,5 Go) plein à 99 % | `apt clean`, puis `df -h /` pour voir la place libre et `du -xh -d2 /var` pour trouver ce qui la prend ; ici, un fichier temporaire `/var/tmp/pveupload-…` de 1,2 Go, reste d'un envoi interrompu, a été supprimé, puis l'installation a été relancée |
