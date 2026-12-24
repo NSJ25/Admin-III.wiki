@@ -227,7 +227,83 @@ Les deux Proxmox sont supervisés et apparaissent en vert. LibreNMS relève le t
 
 ![Ports de hyps2701](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-28-ports-hyps2701.png)
 
-## 10. Erreur possible
+
+## 10. Wireshark captures
+
+### 10.1 Recording the traffic
+
+On hyps2701 (Shell), `tcpdump` records the SNMP packets while nms27 sends its requests:
+
+    tcpdump -i vmbr0 -nn -w /root/snmp-v2c.pcap udp port 161
+    (on nms27: v2c snmpwalk, then Ctrl+C on hyps2701)
+
+    tcpdump -i vmbr0 -nn -w /root/snmp-v3.pcap udp port 161
+    (on nms27: v3 snmpget, then Ctrl+C on hyps2701)
+
+    tcpdump -U -i lo -nn -w /root/snmp-trap.pcap udp port 162 &
+    sleep 2
+    snmptrap -v 2c -c g27public 127.0.0.1 '' 1.3.6.1.6.3.1.1.5.3 1.3.6.1.2.1.2.2.1.1.2 i 2
+    sleep 2
+    kill %1
+
+| Option | Purpose |
+|---|---|
+| `-i vmbr0` / `-i lo` | interface listened on (management network / loopback) |
+| `-nn` | no name resolution, addresses and ports only |
+| `-w file.pcap` | saves to a file Wireshark can read |
+| `udp port 161` / `udp port 162` | keeps only SNMP requests / traps |
+
+The v2c file also holds LibreNMS polls made at the same time.
+
+![tcpdump on hyps2701](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-29-tcpdump-hyps2701.png)
+
+*Figure – Recording the three captures on hyps2701*
+
+As Wireshark is not installed on the jump server, the files were copied there with `scp`, then opened on another computer.
+
+    scp root@172.31.80.27:/root/snmp-*.pcap ~/
+
+![Copying the pcap files](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-30-scp-fichiers-pcap.png)
+
+*Figure – Retrieving the capture files*
+
+### 10.2 SNMPv2c
+
+`snmp` filter, packet #10 (`get-response 1.3.6.1.2.1.1.5.0`). Source port 161 (the agent), destination port chosen at random by the manager. The `g27public` community and the `hyps2701` value are readable in clear text.
+
+![Wireshark SNMPv2c](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-31-wireshark-v2c.png)
+
+*Figure – SNMPv2c response: community and value in clear text*
+
+### 10.3 SNMPv3
+
+The capture holds 4 packets. The first two are the discovery: the `get-request` has no user and no encryption (Encrypted and Authenticated flags at 0), and the agent answers with a `report` giving its `msgAuthoritativeEngineID`, `EngineBoots` and `EngineTime`.
+
+![Wireshark SNMPv3 discovery](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-32-wireshark-v3-decouverte.png)
+
+*Figure – SNMPv3: discovery packet*
+
+The next two are the actual request and response: `msgFlags: 07` (Reportable, Encrypted, Authenticated), `msgUserName: librenmsv3`, `msgAuthenticationParameters` (SHA signature), `msgPrivacyParameters` (AES encryption parameter) and `msgData: encryptedPDU`: the content cannot be read.
+
+![Wireshark SNMPv3 encrypted](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-33-wireshark-v3-chiffre.png)
+
+*Figure – SNMPv3: authenticated and encrypted request*
+
+### 10.4 Trap
+
+A single packet, to port **162**, of type `snmpV2-trap`, with no reply. It carries `sysUpTime` (1.3.6.1.2.1.1.3.0), `snmpTrapOID` (1.3.6.1.6.3.1.1.4.1.0) = `1.3.6.1.6.3.1.1.5.3` (linkDown) and the interface concerned, `ifIndex` (1.3.6.1.2.1.2.2.1.1.2) = 2. Sent in v2c, it carries the community in clear text.
+
+![Wireshark trap](https://github.com/NSJ25/Admin-III/raw/main/images/tp5-34-wireshark-trap.png)
+
+*Figure – SNMPv2c linkDown trap*
+
+| Message | Direction | Destination port |
+|---|---|---|
+| request (get, get-next) | manager → agent | 161 |
+| response (get-response, report) | agent → manager | port chosen by the manager |
+| trap | agent → manager | 162 |
+
+## 11. Erreur possible
 
 | Problème | Cause | Solution |
 |---|---|---|
