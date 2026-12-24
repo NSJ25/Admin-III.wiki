@@ -308,3 +308,21 @@ Un seul paquet, vers le port **162**, de type `snmpV2-trap`, sans réponse. Il c
 | Problème | Cause | Solution |
 |---|---|---|
 | `apt install snmpd` sur hyps2701 : « You don't have enough free space in /var/cache/apt/archives » | disque système du Proxmox (6,5 Go) plein à 99 % | `apt clean`, puis `df -h /` pour voir la place libre et `du -xh -d2 /var` pour trouver ce qui la prend ; ici, un fichier temporaire `/var/tmp/pveupload-…` de 1,2 Go, reste d'un envoi interrompu, a été supprimé, puis l'installation a été relancée |
+
+
+## Bibliographie
+
+- LibreNMS, documentation officielle : https://docs.librenms.org
+- LibreNMS, image Docker et fichiers compose : https://github.com/librenms/docker
+- Net-SNMP, pages de manuel (snmpd.conf, snmpwalk, snmpget, snmptrap) : http://www.net-snmp.org/docs/man/
+- Docker, installation sur Debian : https://docs.docker.com/engine/install/debian/
+- Debian, images d'installation : https://www.debian.org/distrib/netinst
+- Netgate, pfSense – Outbound NAT : https://docs.netgate.com/pfsense/en/latest/nat/outbound.html
+- Wireshark, documentation : https://www.wireshark.org/docs/
+- RFC 3414 – User-based Security Model (USM) pour SNMPv3 : https://www.rfc-editor.org/rfc/rfc3414
+- RFC 3416 – Opérations du protocole SNMPv2 (get, get-next, trap) : https://www.rfc-editor.org/rfc/rfc3416
+- RFC 3418 – MIB pour SNMP (sysUpTime, snmpTrapOID) : https://www.rfc-editor.org/rfc/rfc3418
+
+## Utilisation de l'IA
+
+Un assistant IA nous a aidés à réaliser certaines parties du TP et à rédiger la documentation.
